@@ -1,0 +1,47 @@
+{
+  "name": "node-360",
+  "version": "1.0.0",
+  "description": "A 360-degree, runnable Node.js learning project covering fundamentals, design patterns, a layered REST API, realtime WebSockets, and advanced concurrency concepts.",
+  "type": "commonjs",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node src/03-api/server.js",
+    "dev": "node --watch src/03-api/server.js",
+    "menu": "node src/index.js",
+    "demo:fundamentals": "node src/01-fundamentals/index.js",
+    "demo:patterns": "node src/02-patterns/index.js",
+    "demo:realtime": "node src/04-realtime/server.js",
+    "demo:workers": "node src/05-advanced/worker-threads.js",
+    "demo:cluster": "node src/05-advanced/cluster.js",
+    "demo:child": "node src/05-advanced/child-process.js",
+    "db:seed": "node src/db/seed.js",
+    "test": "node --test tests/*.test.js",
+    "test:watch": "node --test --watch tests/*.test.js"
+  },
+  "keywords": [
+    "nodejs",
+    "learning",
+    "express",
+    "rest-api",
+    "websockets",
+    "worker-threads",
+    "design-patterns",
+    "jwt",
+    "sqlite"
+  ],
+  "author": "node-360",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.0",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "ws": "^8.18.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {}
+}

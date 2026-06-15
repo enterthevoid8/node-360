@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime data (the JSON datastore is generated; don't commit it)
+data/db.json
+data/*.tmp
+*.tmp.js
+.fork-worker.tmp.js
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Coverage / build output
+coverage/
+dist/
+build/

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>node-360 · API Playground</title>
+<style>
+  :root {
+    --bg: #0b1120; --panel: #111a2e; --line: #1f2b45; --ink: #e6edf6;
+    --muted: #8aa0c0; --accent: #4f9dff; --ok: #34d399; --err: #f87171;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 20px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 20px 24px; max-width: 1100px; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .card h2 { margin: 0 0 12px; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+  input, textarea, select {
+    width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font: inherit;
+  }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  button {
+    margin-top: 12px; padding: 9px 14px; border: 0; border-radius: 8px; cursor: pointer;
+    background: var(--accent); color: #04132b; font-weight: 600;
+  }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+  .token { font-family: var(--mono); font-size: 11px; color: var(--ok); word-break: break-all; margin-top: 8px; }
+  pre { background: #060b16; border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+        overflow: auto; max-height: 360px; font-family: var(--mono); font-size: 12px; margin: 0; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--muted); }
+  .status-ok { color: var(--ok); } .status-err { color: var(--err); }
+  .hint { color: var(--muted); font-size: 12px; }
+  code { font-family: var(--mono); background: var(--line); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>node-360 · API Playground</h1>
+  <p>A live console for the REST API. Seeded demo account is pre-filled — just hit <b>Login</b>.</p>
+</header>
+
+<div class="wrap">
+  <section class="card">
+    <h2>1 · Authenticate</h2>
+    <label>Email</label>
+    <input id="email" value="demo@node360.dev" />
+    <label>Password</label>
+    <input id="password" type="password" value="password123" />
+    <div class="row">
+      <button onclick="login()">Login</button>
+      <button class="ghost" onclick="register()">Register new</button>
+    </div>
+    <div class="token" id="token">No token yet.</div>
+  </section>
+
+  <section class="card">
+    <h2>2 · Create a task</h2>
+    <label>Title</label>
+    <input id="title" value="Learn worker threads" />
+    <div class="row">
+      <div>
+        <label>Status</label>
+        <select id="status"><option>todo</option><option>in_progress</option><option>done</option></select>
+      </div>
+      <div>
+        <label>Priority (1–5)</label>
+        <input id="priority" type="number" min="1" max="5" value="3" />
+      </div>
+    </div>
+    <button onclick="createTask()">POST /api/tasks</button>
+  </section>
+
+  <section class="card">
+    <h2>3 · Query tasks</h2>
+    <div class="row">
+      <div>
+        <label>Filter status</label>
+        <select id="fstatus"><option value="">any</option><option>todo</option><option>in_progress</option><option>done</option></select>
+      </div>
+      <div>
+        <label>Search</label>
+        <input id="search" placeholder="text…" />
+      </div>
+    </div>
+    <div class="row">
+      <button onclick="listTasks()">GET /api/tasks</button>
+      <button class="ghost" onclick="health()">GET /api/health</button>
+    </div>
+    <p class="hint">Tasks are scoped per user; you only see your own.</p>
+  </section>
+
+  <section class="card">
+    <h2>Response <span class="pill" id="meta">idle</span></h2>
+    <pre id="out">Awaiting a request…</pre>
+  </section>
+</div>
+
+<script>
+  let token = null;
+
+  async function call(method, path, body) {
+    const meta = document.getElementById('meta');
+    meta.textContent = method + ' ' + path;
+    try {
+      const res = await fetch(path, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: 'Bearer ' + token } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const json = res.status === 204 ? { noContent: true } : await res.json();
+      meta.innerHTML = '<span class="' + (res.ok ? 'status-ok' : 'status-err') + '">' + res.status + '</span>';
+      document.getElementById('out').textContent = JSON.stringify(json, null, 2);
+      return { res, json };
+    } catch (e) {
+      meta.innerHTML = '<span class="status-err">network error</span>';
+      document.getElementById('out').textContent = String(e);
+    }
+  }
+
+  function setToken(t) {
+    token = t;
+    document.getElementById('token').textContent = t ? 'Bearer ' + t : 'No token yet.';
+  }
+
+  async function login() {
+    const { json } = await call('POST', '/api/auth/login', {
+      email: email.value, password: password.value,
+    }) || {};
+    if (json?.data?.token) setToken(json.data.token);
+  }
+
+  async function register() {
+    const { json } = await call('POST', '/api/auth/register', {
+      email: email.value, password: password.value, name: 'New User',
+    }) || {};
+    if (json?.data?.token) setToken(json.data.token);
+  }
+
+  function createTask() {
+    call('POST', '/api/tasks', {
+      title: title.value, status: status.value, priority: Number(priority.value),
+    });
+  }
+
+  function listTasks() {
+    const params = new URLSearchParams();
+    if (fstatus.value) params.set('status', fstatus.value);
+    if (search.value) params.set('search', search.value);
+    call('GET', '/api/tasks' + (params.toString() ? '?' + params : ''));
+  }
+
+  function health() { call('GET', '/api/health'); }
+</script>
+</body>
+</html>
